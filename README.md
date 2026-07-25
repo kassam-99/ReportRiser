@@ -101,6 +101,7 @@ Representative `python3 dashboard.py --demo` output (trimmed):
 │   Formats              CSV, TXT, JSON, XML, HTML, MD, PDF        │
 │   Sample datasets      employees, servers, sales                │
 │   Output dir           ./reports                                │
+│   Files in ./reports   0                                        │
 │   PDF backend          available                                │
 │   Rich UI              on                                        │
 ╰─────────────────────────────────────────────────────────────────╯
