@@ -2,6 +2,43 @@
 
 > Turn a plain list of dicts into publication-ready reports in seven formats: CSV, TXT, JSON, XML, HTML, Markdown, and PDF.
 
+```mermaid
+flowchart LR
+    subgraph inputs["Input data"]
+        rows["list of dicts"]
+        jsonin[".json file"]
+        csvin[".csv file"]
+    end
+
+    dash["dashboard.py<br/>interactive menu / --demo"]
+    gen["ReportRiser<br/>Report_Generator"]
+
+    subgraph outputs["./reports (metadata header on each)"]
+        csv["CSV"]
+        txt["TXT"]
+        json["JSON"]
+        xml["XML"]
+        html["HTML"]
+        md["Markdown"]
+        pdf["PDF (needs reportlab)"]
+    end
+
+    rows --> gen
+    jsonin --> gen
+    csvin --> gen
+    dash --> gen
+    gen --> csv
+    gen --> txt
+    gen --> json
+    gen --> xml
+    gen --> html
+    gen --> md
+    gen --> pdf
+```
+
+The `dashboard.py` CLI is a thin, friendly front end: it feeds sample or
+loaded data into the same `Report_Generator` and previews whatever it writes.
+
 ## The idea
 
 ReportRiser is a small, dependency-light report engine. You hand it a
@@ -104,6 +141,12 @@ python3 dashboard.py --help   # argparse help
 ```
 
 The menu is EOF/pipe-safe: `python3 dashboard.py < /dev/null` exits promptly.
+
+<!-- Screenshot slot: drop an image at docs/screenshots/dashboard.png and
+     uncomment the line below to show the dashboard in action.
+![ReportRiser dashboard](docs/screenshots/dashboard.png)
+-->
+
 
 ### Library API
 
