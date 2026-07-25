@@ -1,0 +1,13 @@
+# ReportRiser dependencies
+#
+# The core library (CSV/TXT/JSON/XML/HTML/Markdown) uses only the Python
+# standard library and needs nothing here.
+#
+# Optional: required ONLY for PDF reports (PDF_GenerateReport). Without it the
+# other six formats still work; PDF generation logs a clear message and is
+# skipped.
+reportlab==5.0.0
+
+# Optional: enables the polished dashboard.py UI (banner, tables, colored menu).
+# The dashboard degrades to a clean plain-ANSI fallback if rich is not installed.
+rich

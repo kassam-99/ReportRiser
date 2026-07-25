@@ -1,164 +1,171 @@
-# 📝 ReportRiser
+# ReportRiser
 
-A Python-based utility to automatically generate structured reports in **CSV**, **TXT**, **JSON**, **XML**, **HTML**, **Markdown**, and **PDF** formats from lists of dictionaries. This tool ensures filename uniqueness, adds system metadata, and supports both interactive and non-interactive modes.
+> Turn a plain list of dicts into publication-ready reports in seven formats: CSV, TXT, JSON, XML, HTML, Markdown, and PDF.
 
----
+## The idea
 
-## 🚀 Features
+ReportRiser is a small, dependency-light report engine. You hand it a
+`list[dict]` (rows) and it writes a well-formed report in whichever format you
+ask for. The six text formats use only the Python standard library; PDF is the
+only format that needs a third-party package (`reportlab`), imported lazily so
+the other six keep working without it.
 
-- ✅ Generate **CSV** reports with automatic fieldname detection
-- ✅ Create **TXT** reports with human-readable formatting and metadata
-- ✅ Produce **JSON** reports with embedded metadata
-- ✅ Generate **XML** reports with structured data and metadata
-- ✅ Create **HTML** reports with styled tables and metadata
-- ✅ Produce **Markdown** reports with tabular data and metadata
-- ✅ Generate **PDF** reports with formatted tables and metadata
-- ✅ Intelligent **filename handling** to avoid overwriting files
-- ✅ **Interactive** mode for custom filenames or **non-interactive** for automation
-- ✅ Cross-platform support 🪟🐧🍎
-- ✅ Logging to console and file for debugging
-- ✅ Data filtering and sorting capabilities
+Every report carries a metadata header (generation timestamp, user, hostname,
+OS, plus any custom fields you pass), values are safely escaped per format
+(HTML-escaped cells, Markdown pipe/newline escaping, XML with illegal element
+names handled), and filenames auto-increment so you never clobber an existing
+report.
 
----
-
-## 📦 Installation
-
-Clone the repository and install the required dependency:
-
-```bash
-git clone https://github.com/your-username/report-riser.git
-cd report-riser
-pip install reportlab
+```
+   list[dict]  ──►  Report_Generator  ──►  ./reports/
+   (your rows)        │                      ReportCSV.csv
+                      ├─ CSV_GenerateReport   ReportText.txt
+                      ├─ TXT_GenerateReport   ReportJSON.json
+                      ├─ JSON_GenerateReport  ReportXML.xml
+                      ├─ XML_GenerateReport   ReportHTML.html
+                      ├─ HTML_GenerateReport  ReportMD.md
+                      ├─ MD_GenerateReport    ReportPDF.pdf
+                      └─ PDF_GenerateReport   (each with metadata header)
 ```
 
----
+## Features
 
-## 🧪 Example Usage
+- Seven output formats from one data source: **CSV, TXT, JSON, XML, HTML,
+  Markdown, PDF**.
+- Metadata header on every report (timestamp, user, hostname, OS, plus custom
+  fields).
+- Safe by construction: HTML escaping, Markdown pipe/newline escaping, XML that
+  tolerates illegal key names, and empty-data guards that skip file creation.
+- Non-clobbering output: `Report(1).csv`, `Report(2).csv`, ... when a name
+  already exists.
+- Optional per-report filtering and sorting via `filter_func` / `sort_key`.
+- Load input from `.json` (a list, or `{"data": [...]}`) or `.csv`.
+- Graceful PDF degradation: if `reportlab` is missing, PDF is skipped with a
+  clear message and the other formats still run.
+- A polished `dashboard.py` CLI (rich UI with plain-ANSI fallback) driving all
+  of the above.
 
-🔧 **As a Module**
+## Quickstart
 
-The data should be passed as a list of dictionaries, where each dictionary represents a record with key-value pairs. For example:
+```bash
+pip install -r requirements.txt
+python3 dashboard.py          # interactive menu
+python3 dashboard.py --demo   # scripted, non-interactive showcase
+```
+
+Representative `python3 dashboard.py --demo` output (trimmed):
+
+```
+╔════════════════════════════════════════════════════════════════════════╗
+║ ReportRiser                                                              ║
+║ Turn a list of dicts into CSV / TXT / JSON / XML / HTML / Markdown / PDF ║
+╚════════════════════════════════════════════════════════════════════════╝
+╭──────────────────────────── Status ────────────────────────────╮
+│   Formats              CSV, TXT, JSON, XML, HTML, MD, PDF        │
+│   Sample datasets      employees, servers, sales                │
+│   Output dir           ./reports                                │
+│   PDF backend          available                                │
+│   Rich UI              on                                        │
+╰─────────────────────────────────────────────────────────────────╯
+
+      Dataset: employees (4 rows)
+  Dept    │ Name  │ Role     │ Salary
+  R&D     │ Alice │ Engineer │ 95000
+  Product │ Bob   │ Designer │ 82000
+  ...
+
+Generating all formats:
+OK CSV   -> ReportCSV.csv
+OK TXT   -> ReportText.txt
+OK JSON  -> ReportJSON.json
+OK XML   -> ReportXML.xml
+OK HTML  -> ReportHTML.html
+OK MD    -> ReportMD.md
+OK PDF   -> ReportPDF.pdf
+
+Round-trip load of generated JSON:
+OK reloaded 4 rows from ReportJSON.json
+
+OK Demo complete: generated 7 reports [CSV, HTML, JSON, MD, PDF, TXT, XML]
+```
+
+The `--demo` writes into a temp directory and cleans up after itself, so it
+leaves no artifacts and exits 0 in a couple of seconds.
+
+## Usage
+
+### Dashboard
+
+```bash
+python3 dashboard.py          # menu: pick a sample dataset, choose one or ALL
+                              # formats, generate into ./reports, preview output
+python3 dashboard.py --demo   # non-interactive end-to-end showcase
+python3 dashboard.py --help   # argparse help
+```
+
+The menu is EOF/pipe-safe: `python3 dashboard.py < /dev/null` exits promptly.
+
+### Library API
 
 ```python
 from ReportRiser import Report_Generator
 
-# Sample data (list of dictionaries)
-data = [
-    {"Name": "Alice", "Age": 28},
-    {"Name": "Bob", "Age": 35}
-]
-custom_metadata = {"Project": "ReportRiser", "Version": "1.0"}
+rows = [{"Name": "Alice", "Age": 28}, {"Name": "Bob", "Age": 35}]
+gen = Report_Generator(configure_logging=False)
 
-# Initialize the generator
-report = Report_Generator()
+# Each method returns the absolute path it wrote (or None on skip/error).
+path = gen.HTML_GenerateReport(rows, output_dir="reports", interactive=False,
+                               custom_metadata={"Project": "Demo"})
 
-# Generate reports
-report.CSV_GenerateReport(data, interactive=False, custom_metadata=custom_metadata)
-report.TXT_GenerateReport(data, interactive=False, custom_metadata=custom_metadata)
-report.JSON_GenerateReport(data, interactive=False, custom_metadata=custom_metadata)
-report.XML_GenerateReport(data, interactive=False, custom_metadata=custom_metadata)
-report.HTML_GenerateReport(data, interactive=False, custom_metadata=custom_metadata)
-report.MD_GenerateReport(data, interactive=False, custom_metadata=custom_metadata)
-report.PDF_GenerateReport(data, interactive=False, custom_metadata=custom_metadata)
+# Optional filtering / sorting:
+gen.CSV_GenerateReport(rows, output_dir="reports", interactive=False,
+                       filter_func=lambda r: r["Age"] >= 30,
+                       sort_key=lambda r: r["Age"])
 ```
 
-🖥️ **As a Script**
+Available methods: `CSV_GenerateReport`, `TXT_GenerateReport`,
+`JSON_GenerateReport`, `XML_GenerateReport`, `HTML_GenerateReport`,
+`MD_GenerateReport`, `PDF_GenerateReport`. All share the signature
+`(Data, filename=None, output_dir=None, interactive=True, custom_metadata=None,
+filter_func=None, sort_key=None)`.
+
+### Original CLI (ReportRiser.py)
 
 ```bash
-python ReportRiser.py
+python3 ReportRiser.py --input data.json --format csv --format pdf \
+        --output-dir reports --non-interactive
+python3 ReportRiser.py --format all --non-interactive   # built-in sample data
 ```
 
-This will automatically generate reports for sample data in all seven formats.
+## Testing
 
----
+```bash
+python3 -m pytest -q
+```
 
-## 📁 Output Example
+Currently **24 passing** tests, covering every generator, escaping/sanitization
+regressions, the input loaders, the `ReportRiser.py` CLI, plus dashboard
+`--demo` exit-0 and EOF-safety checks.
 
-After running, you’ll see files like:
+## Project layout
 
-- `ReportCSV.csv`
-- `ReportText.txt`
-- `ReportJSON.json`
-- `ReportXML.xml`
-- `ReportHTML.html`
-- `ReportMD.md`
-- `ReportPDF.pdf`
+```
+ReportRiser/
+├── dashboard.py          # polished CLI dashboard (interactive + --demo)
+├── ReportRiser.py        # Report_Generator class + CLI (main entry point)
+├── ReportGenerator.py    # backward-compatible shim re-exporting Report_Generator
+├── test_reportriser.py   # pytest suite
+├── requirements.txt      # reportlab (PDF), rich (optional UI)
+├── reports/              # generated reports land here
+└── README.md
+```
 
-If any file already exists, a new one will be created automatically (e.g., `ReportPDF(1).pdf`).
+## Requirements / optional dependencies
 
----
-
-## 🛠 Methods
-
-| Method | Description |
-| --- | --- |
-| `CSV_GenerateReport()` | Outputs a `.csv` file with rows and headers |
-| `TXT_GenerateReport()` | Outputs a `.txt` file with readable formatting |
-| `JSON_GenerateReport()` | Outputs a `.json` file with full metadata |
-| `XML_GenerateReport()` | Outputs an `.xml` file with structured data |
-| `HTML_GenerateReport()` | Outputs an `.html` file with styled tables |
-| `MD_GenerateReport()` | Outputs a `.md` file with tabular data |
-| `PDF_GenerateReport()` | Outputs a `.pdf` file with formatted tables |
-
----
-
-## 🧠 Metadata Included
-
-Each report includes the following metadata:
-
-- 📅 Timestamp
-- 👤 Generated by the current OS user
-- 💻 Hostname
-- 🖥️ Operating System
-- 🛠 Custom metadata (e.g., project name, version)
-
----
-
-## 💡 Use Cases
-
-- Logging results from data collection tools
-- Exporting scan results from network tools
-- Creating automated reports for data analysis
-- Saving serial or sensor data
-- Generating professional PDF reports for sharing
-- Enhancing CLI tools with multi-format report output
-
----
-
-## 🤝 Contributions
-
-Pull requests are welcome!  
-If you have suggestions or want to contribute improvements, feel free to fork and submit a PR.
-
-- Fork the repository 🔀
-- Create a new branch 🪄
-- Make your changes ✍️
-- Submit a pull request 📬
-
----
-
-## 📜 License
-
-MIT License  
-Feel free to use, modify, and distribute. Attribution is appreciated 💖
-
----
-
-## ✨ Author
-
-Kassam Dakhlalah  
-🧠 Cybersecurity & Robotics Engineering  
-🌐 [GitHub Profile](https://github.com/kassam-99)  
-📧 Contact: kassam.dakhlalah@gmail.com
-
----
-
-## 🐍 Requirements
-
-- Python 3.6+
-- Required package: `reportlab` (for PDF generation)
-  ```bash
-  pip install reportlab
-  ```
-
----
+- **Python 3.8+**. The six text formats (CSV/TXT/JSON/XML/HTML/Markdown) need
+  only the standard library.
+- **`reportlab`** — required only for PDF reports. Without it, PDF generation
+  logs a clear message and is skipped; the other formats are unaffected.
+- **`rich`** (optional) — enables the branded dashboard UI (banner, tables,
+  colored menu). If absent, `dashboard.py` falls back to clean plain-ANSI
+  output.
