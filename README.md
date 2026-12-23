@@ -213,3 +213,8 @@ ReportRiser/
 - **`rich`** (optional) — enables the branded dashboard UI (banner, tables,
   colored menu). If absent, `dashboard.py` falls back to clean plain-ANSI
   output.
+
+---
+
+Built by **Kassam Dakhlalah** - Robotics & AI Developer, Dubai UAE. 
+Portfolio: **[kassam-dakhlalah.com](https://kassam-dakhlalah.com)** | [CV](https://kassam-dakhlalah.com/assets/Kassam-Dakhlalah-CV.pdf)
